@@ -233,6 +233,11 @@ class PytorchTrainer:
 
     def predict(self, valid_loader, mode="submit"):
         text = []
+        if mode != "submit":
+            truths = []
+            lengths = []
+
+
         t = time.time()
         valid_num = 0
         for step, batch in enumerate(valid_loader):
@@ -244,6 +249,13 @@ class PytorchTrainer:
 
             batch_size = len(batch['image'])
             image = batch['image'].cuda()
+            
+            if mode != "submit":
+                token = batch["token"]
+                length = batch["length"]
+
+                truths.extend(token.detach().numpy())
+                lengths.extend(length)
 
             self.model.eval()
             with torch.no_grad():
@@ -258,11 +270,24 @@ class PytorchTrainer:
                     k = k.detach().cpu().numpy()
                     k = self.tokenizer.predict_to_inchi(k)
                     text.extend(k)
+            
 
             valid_num += batch_size
-
         assert(valid_num == len(valid_loader.dataset))
         print('')
+
+        if mode != "submit":
+            score = []
+            for i, (p, t) in enumerate(zip(text, truths)):
+                t = truths[i][1:lengths[i]-1]     # in the buggy version, i have used 1 instead of i
+                p = text[i]
+                t = self.tokenizer.one_predict_to_inchi(t)
+                # p = self.tokenizer.one_predict_to_inchi(p)
+                s = Levenshtein.distance(p, t)
+                score.append(s)
+            lb_score = np.mean(score)
+
+            return text, lb_score
 
         return text
     
@@ -297,6 +322,7 @@ class PytorchTrainer:
             state_dict = {k[7:] if k.startswith('module.') else k: state_dict[k] for k in state_dict.keys()}
             del state_dict["n_averaged"]
             self.model.load_state_dict(state_dict)
+            
         self.optimizer.load_state_dict(checkpoint['optimizer_state_dict'])
         self.scheduler.load_state_dict(checkpoint['scheduler_state_dict'])
         self.best_summary_loss = checkpoint['best_summary_loss']
