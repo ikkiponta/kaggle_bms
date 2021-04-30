@@ -61,6 +61,11 @@ class Encoder(nn.Module):
 
 
 
+# cnn = Encoder("efficientnet_b3_pruned")
+# model_dict = cnn.state_dict()
+# pretrained_dict = torch.load("/home/koga/workspace/kaggle_molecular_translation/result/effb3_exp001/swa_last-checkpoint.bin")
+
+# pretrained_dict = {k: v for k, v in pretrained_dict.items() if k in model_dict}
 
 class Net(nn.Module):
 
@@ -69,11 +74,21 @@ class Net(nn.Module):
         self.cnn1 = Encoder(net_type1)
         self.cnn2 = Encoder(net_type2)
 
-        ch1 = torch.load("/home/koga/workspace/kaggle_molecular_translation/result/effv2_exp001/best-checkpoint-009epoch.bin")
-        ch2 = torch.load("/home/koga/workspace/kaggle_molecular_translation/result/effb3_exp001/last-checkpoint.bin")
 
-        self.cnn1.load_state_dict(ch1["model_state_dict"], strict=True)
-        self.cnn2.load_state_dict(ch2["model_state_dict"], strict=True)
+        pretrained_dict1 = torch.load("result/effv2_exp002/swa_last-checkpoint.bin")["model_state_dict"]
+        pretrained_dict2 = torch.load("result/effb3_exp001/swa_last-checkpoint.bin")["model_state_dict"]
+
+        model_dict1 = self.cnn1.state_dict()
+        model_dict2 = self.cnn2.state_dict()
+
+        pretrained_dict1 = {k: v for k, v in pretrained_dict1.items() if k in model_dict1}
+        pretrained_dict2 = {k: v for k, v in pretrained_dict2.items() if k in model_dict2}
+
+        model_dict1.update(pretrained_dict1) 
+        model_dict2.update(pretrained_dict2) 
+
+        self.cnn1.load_state_dict(model_dict1)
+        self.cnn2.load_state_dict(model_dict2)
 
         self.cnn1.freeze_parameter()
         self.cnn2.freeze_parameter()
@@ -121,7 +136,7 @@ class Net(nn.Module):
         image_embed1 = self.cnn1(image)
         image_embed2 = self.cnn2(image)
 
-        image_embed = torch.concat([image_embed1, image_embed2])
+        image_embed = torch.cat([image_embed1, image_embed2], dim=1)
         image_embed = self.image_embed(image_embed)
         image_embed = self.image_pos(image_embed)
         image_embed = image_embed.permute(2,3,0,1).contiguous()
@@ -176,7 +191,10 @@ class Net(nn.Module):
 
         #---
 
-        image_embed = self.cnn(image)
+        image_embed1 = self.cnn1(image)
+        image_embed2 = self.cnn2(image)
+
+        image_embed = torch.cat([image_embed1, image_embed2], dim=1)
         image_embed = self.image_embed(image_embed)
         image_embed = self.image_pos(image_embed)
         image_embed = image_embed.permute(2,3,0,1).contiguous()
