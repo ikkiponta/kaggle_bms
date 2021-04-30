@@ -14,6 +14,7 @@ from models.timm_transfomer import Net as NetB
 from models.tnt_transfomer import Net as NetA
 from trainer import PytorchTrainer
 from utils import load_tokenizer, normalize_inchi, write_pickle_to_file, read_pickle_from_file
+import Levenshtein
 
 #************************************************
 seed = 2021
@@ -101,13 +102,18 @@ def main(args):
 
     else:
         print("calc CV")
-        _, valid_df = make_fold("train-%d" % 0, img_size=None)
+        _, df_valid = make_fold("train-%d" % 2, img_size=None)
+        
+        # num = 5_000 #200_000
+        num = 200_000
+        df_valid = df_valid[:num]
+
         tokenizer = load_tokenizer()
-        valid_dataset = BmsDataset(valid_df,tokenizer, config.valid_transforms)
+        valid_dataset = BmsDataset(df_valid,tokenizer, config.valid_transforms)
         valid_loader = torch.utils.data.DataLoader(
             valid_dataset,
             #sampler=SequentialSampler(valid_dataset),
-            sampler=FixNumSampler(valid_dataset, 5_000), #200_000
+            sampler=FixNumSampler(valid_dataset, num), 
             batch_size=150,
             drop_last=False,
             num_workers=4,
@@ -120,9 +126,9 @@ def main(args):
     # net = torch.optim.swa_utils.AveragedModel(net)
 
     runner = PytorchTrainer(model=net, device=device, config=config)
-    runner.load(f"result/{config.dir}/last-checkpoint.bin", jit=True)
+    # runner.load(f"result/{config.dir}/last-checkpoint.bin", jit=True)
     # runner.load(f"result/{config.dir}/best-checkpoint-009epoch.bin", jit=True)
-    # runner.load(f"result/effb3_exp001/swa_last-checkpoint.bin", jit=True)
+    runner.load(f"result/effv2_exp002/swa_last-checkpoint.bin", jit=True)
 
     if mode == "submit":
         predict = runner.predict(valid_loader)
@@ -135,10 +141,16 @@ def main(args):
         df_submit.loc[:,'image_id'] = df_valid.image_id.values
         df_submit.loc[:,'InChI'] = predict #
 
-        df_submit.to_csv(f"result/{config.dir}/submit__.csv", index=False)
+        df_submit.to_csv(f"result/{config.dir}/submit.csv", index=False)
     else:
-        summary_loss, summary_eva = runner.validation(valid_loader)
-        print(f'[RESULT]: Val.  summary_loss: {summary_loss:.5f}, levenshtein: {summary_eva:.5f}')
+    
+        predict, score = runner.predict(valid_loader, mode=args.mode)
+        print("score = ", score)
+        df_submit = pd.DataFrame()
+        df_submit.loc[:,'image_id'] = df_valid.image_id.values
+        df_submit.loc[:,'InChI'] = predict #
+
+        df_submit.to_csv(f"result/{config.dir}/submit_cv.csv", index=False)
 
 
 if __name__ == "__main__":
