@@ -17,7 +17,7 @@ net_type2 =  "efficientnet_b3_pruned"
 
 
 num_workers=4
-batch_size=196
+batch_size=400
 n_epochs=15
 img_size=(320, 320)
 
