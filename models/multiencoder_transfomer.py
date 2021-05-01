@@ -81,14 +81,14 @@ class Net(nn.Module):
         model_dict1 = self.cnn1.state_dict()
         model_dict2 = self.cnn2.state_dict()
 
-        pretrained_dict1 = {k: v for k, v in pretrained_dict1.items() if k in model_dict1}
-        pretrained_dict2 = {k: v for k, v in pretrained_dict2.items() if k in model_dict2}
+        pretrained_dict1 = {k: v for k, v in pretrained_dict1.items() if  "cnn" in k}
+        pretrained_dict2 = {k: v for k, v in pretrained_dict2.items() if  "cnn" in k}
 
-        model_dict1.update(pretrained_dict1) 
-        model_dict2.update(pretrained_dict2) 
+        # model_dict1.update(pretrained_dict1) 
+        # model_dict2.update(pretrained_dict2) 
 
-        self.cnn1.load_state_dict(model_dict1)
-        self.cnn2.load_state_dict(model_dict2)
+        self.cnn1.load_state_dict(pretrained_dict1, strict=False)
+        self.cnn2.load_state_dict(pretrained_dict2, strict=False)
 
         self.cnn1.freeze_parameter()
         self.cnn2.freeze_parameter()
