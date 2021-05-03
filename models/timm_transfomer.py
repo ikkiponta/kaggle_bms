@@ -21,85 +21,6 @@ ff_dim = 1024
 num_pixel=10*10
 
 
-class BeamSearchNode(object):
-    def __init__(self, hiddenstate, previousNode, wordId, logProb, length):
-        '''
-        :param hiddenstate:
-        :param previousNode:
-        :param wordId:
-        :param logProb:
-        :param length:
-        '''
-        self.h = hiddenstate
-        self.prevNode = previousNode
-        self.wordid = wordId
-        self.logp = logProb
-        self.leng = length
-
-    def eval(self, alpha=1.0):
-        reward = 0
-        # Add here a function for shaping a reward
-
-        return self.logp / float(self.leng - 1 + 1e-6) + alpha * reward
-
-
- 
-# class SwishFunction(torch.autograd.Function):
-#     @staticmethod
-#     def forward(ctx, x):
-#         ctx.save_for_backward(x)
-#         y = x * torch.sigmoid(x)
-#         return y
-
-#     @staticmethod
-#     def backward(ctx, grad_output):
-#         x = ctx.saved_variables[0]
-#         sigmoid = torch.sigmoid(x)
-#         return grad_output * (sigmoid * (1 + x * (1 - sigmoid)))
-
-# F_swish = SwishFunction.apply
-
-# class Swish(nn.Module):
-#     def forward(self, x):
-#         return F_swish(x)
-
-def beam_search_decoder(post, k):
-    """Beam Search Decoder
-
-    Parameters:
-
-        post(Tensor) – the posterior of network.
-        k(int) – beam size of decoder.
-
-    Outputs:
-
-        indices(Tensor) – a beam of index sequence.
-        log_prob(Tensor) – a beam of log likelihood of sequence.
-
-    Shape:
-
-        post: (batch_size, seq_length, vocab_size).
-        indices: (batch_size, beam_size, seq_length).
-        log_prob: (batch_size, beam_size).
-
-    Examples:
-
-        >>> post = torch.softmax(torch.randn([32, 20, 1000]), -1)
-        >>> indices, log_prob = beam_search_decoder(post, 3)
-
-    """
-
-    batch_size, seq_length, _ = post.shape
-    log_post = post.log()
-    log_prob, indices = log_post[:, 0, :].topk(k, sorted=True)
-    indices = indices.unsqueeze(-1)
-    for i in range(1, seq_length):
-        log_prob = log_prob.unsqueeze(-1) + log_post[:, i, :].unsqueeze(1).repeat(1, k, 1)
-        log_prob, index = log_prob.view(batch_size, -1).topk(k, sorted=True)
-        indices = torch.cat([indices, index.unsqueeze(-1)], dim=-1)
-    return indices, log_prob
-    
-
 def swish(x, inplace: bool = False):
     """Swish - Described originally as SiLU (https://arxiv.org/abs/1702.03118v3)
     and also as Swish (https://arxiv.org/abs/1710.05941).
@@ -218,15 +139,23 @@ class Net(nn.Module):
         num_head = 8
         ff_dim = 1024
         num_pixel=10*10
-        STOI = {
-            '<sos>': 190,
-            '<eos>': 191,
-            '<pad>': 192,
-        }
+        # STOI = {
+        #     '<sos>': 190,
+        #     '<eos>': 191,
+        #     '<pad>': 192,
+        # }
+        # vocab_size = 193
+        #max_length = 300
 
+        STOI = {
+            '<sos>': 36,
+            '<eos>': 37,
+            '<pad>': 38,
+        }
+        vocab_size = 39
         image_size = 320
-        vocab_size = 193
-        max_length = 300  #256 # 275
+        
+        max_length = 400  #256 # 275
 
         #--------------------------------------------------
         device = image.device

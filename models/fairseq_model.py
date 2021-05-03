@@ -37,7 +37,7 @@ class Swish(nn.Module):
         return swish(x, self.inplace)
 
 
-class Encoder(nn.Module):
+class Encoder(FairseqEncoder):
     def __init__(self,net_type):
         super(Encoder, self).__init__()
 
@@ -52,8 +52,8 @@ class Encoder(nn.Module):
 
 
 class TransformerCaptioningEncoder(transformer.TransformerEncoder):
-    def __init__(self, args):
-        super().__init__(args, None, modules.FeatureProjection(args))
+    def __init__(self, net_type):
+        super().__init__()
         self.spatial_encoding = modules.SpatialEncoding(args) \
             if args.feature_spatial_encoding else None
 
