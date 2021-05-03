@@ -3,7 +3,7 @@ from models.fairseq_transfomer import TransformerDecode
 import torch
 import torch.nn as nn
 import numpy as np
-from models.tnt import tnt_s_patch16_224
+from models.tnt import tnt_s_patch16_224, tnt_s_patch16_384
 from configure import *
 from models.tnt import *
 from torch.nn.utils.rnn import pack_padded_sequence
@@ -14,7 +14,7 @@ from models.fairseq_transfomer import *
 
 image_dim   = 384
 text_dim    = 384
-decoder_dim = 384
+decoder_dim = 1024
 num_layer = 3
 num_head  = 8
 ff_dim = 1024
@@ -25,7 +25,7 @@ ff_dim = 1024
 class Encoder(nn.Module):
     def __init__(self, net_type):
         super(Encoder, self).__init__()
-        e = tnt_s_patch16_224(pretrained =True)
+        e = tnt_s_patch16_384(pretrained =True)
         self.e = e
 
     def forward(self, image):
@@ -69,9 +69,9 @@ class Net(nn.Module):
 
         #----
         # initialization
-        self.token_embed.weight.data.uniform_(-0.1, 0.1)
+        self.token_embed.weight.data.uniform_(-0.05, 0.05)
         self.logit.bias.data.fill_(0)
-        self.logit.weight.data.uniform_(-0.1, 0.1)
+        self.logit.weight.data.uniform_(-0.05, 0.05)
 
 
     @torch.jit.unused
@@ -103,22 +103,22 @@ class Net(nn.Module):
     @torch.jit.export
     def forward_argmax_decode(self, image):
 
-        image_dim = 384
-        text_dim = 384
-        decoder_dim = 384
+        image_dim   = 384
+        text_dim    = 384
+        decoder_dim = 1024
         num_layer = 3
-        num_head = 8
+        num_head  = 8
         ff_dim = 1024
 
         STOI = {
-            '<sos>': 190,
-            '<eos>': 191,
-            '<pad>': 192,
+            '<sos>': 36,
+            '<eos>': 37,
+            '<pad>': 38,
         }
-
-        image_size = 224
-        vocab_size = 193
-        max_length = 300  # 275
+        vocab_size = 39
+        image_size = 384
+        
+        max_length = 400  #256 # 275
 
 
         #---------------------------------
