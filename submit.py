@@ -9,7 +9,7 @@ import pandas as pd
 import torch
 from torch.optim.swa_utils import AveragedModel
 
-from dataset import TestBmsDataset, FixNumSampler, make_fold, null_collate, BmsDataset
+from datasets.dataset import TestBmsDataset, FixNumSampler, make_fold, null_collate, BmsDataset
 from models.timm_transfomer import Net as NetB
 from models.tnt_transfomer import Net as NetA
 from trainer import PytorchTrainer
@@ -112,8 +112,8 @@ def main(args):
         valid_dataset = BmsDataset(df_valid,tokenizer, config.valid_transforms)
         valid_loader = torch.utils.data.DataLoader(
             valid_dataset,
-            #sampler=SequentialSampler(valid_dataset),
-            sampler=FixNumSampler(valid_dataset, num), 
+            sampler=torch.utils.data.SequentialSampler(valid_dataset),
+            # sampler=FixNumSampler(valid_dataset, num), 
             batch_size=150,
             drop_last=False,
             num_workers=4,
@@ -144,13 +144,10 @@ def main(args):
         df_submit.to_csv(f"result/{config.dir}/submit.csv", index=False)
     else:
     
-        predict, score = runner.predict(valid_loader, mode=args.mode)
+        df_cv, score = runner.predict(valid_loader, mode=args.mode)
         print("score = ", score)
-        df_submit = pd.DataFrame()
-        df_submit.loc[:,'image_id'] = df_valid.image_id.values
-        df_submit.loc[:,'InChI'] = predict #
 
-        df_submit.to_csv(f"result/{config.dir}/submit_cv.csv", index=False)
+        df_cv.to_csv(f"result/{config.dir}/submit__cv.csv", index=False)
 
 
 if __name__ == "__main__":

@@ -1,3 +1,4 @@
+import os
 import numpy as np
 import pickle
 import Levenshtein
@@ -48,12 +49,12 @@ def normalize_inchi(inchi):
 
 class YNakamaTokenizer(object):
 
-    def __init__(self, is_load=True):
+    def __init__(self, is_load=None):
         self.stoi = {}
         self.itos = {}
 
-        if is_load:
-            self.stoi = read_pickle_from_file(data_dir+'/tokenizer.stoi.pickle')
+        if is_load is not None:
+            self.stoi = read_pickle_from_file(os.path.join(data_dir, is_load))
             self.itos = {k: v for v, k in self.stoi.items()}
 
     def __len__(self):
@@ -121,8 +122,8 @@ def pad_sequence_to_max_length(sequence, max_length, padding_value):
     return pad_sequence
 
 
-def load_tokenizer():
-    tokenizer = YNakamaTokenizer(is_load=True)
+def load_tokenizer(is_load=None):
+    tokenizer = YNakamaTokenizer(is_load=is_load)
     print('len(tokenizer) : vocab_size', len(tokenizer))
     for k,v in STOI.items():
         assert  tokenizer.stoi[k]==v

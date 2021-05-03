@@ -1,5 +1,6 @@
 import os
 import glob
+import pandas as pd
 import time
 from datetime import datetime
 import torch
@@ -19,7 +20,7 @@ warnings.filterwarnings("ignore")
 
 class PytorchTrainer:
     
-    def __init__(self, model, device, config):
+    def __init__(self, model, device, config, tokenizer):
         self.config = config
         self.epoch = 0
 
@@ -33,7 +34,7 @@ class PytorchTrainer:
         self.model = model
         self.device = device
 
-        self.tokenizer = load_tokenizer()
+        self.tokenizer = tokenizer
 
         param_optimizer = list(self.model.named_parameters())
         no_decay = ['bias', 'LayerNorm.bias', 'LayerNorm.weight']
@@ -236,6 +237,7 @@ class PytorchTrainer:
         if mode != "submit":
             truths = []
             lengths = []
+            image_ids = []
 
 
         t = time.time()
@@ -256,6 +258,7 @@ class PytorchTrainer:
 
                 truths.extend(token.detach().numpy())
                 lengths.extend(length)
+                image_ids.extend(batch["image_id"])
 
             self.model.eval()
             with torch.no_grad():
@@ -287,7 +290,11 @@ class PytorchTrainer:
                 score.append(s)
             lb_score = np.mean(score)
 
-            return text, lb_score
+            df_submit = pd.DataFrame()
+            df_submit.loc[:,'image_id'] = image_ids
+            df_submit.loc[:,'InChI'] = text #
+
+            return image_ids, text, lb_score
 
         return text
     

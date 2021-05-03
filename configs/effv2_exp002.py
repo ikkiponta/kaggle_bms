@@ -9,7 +9,7 @@ from albumentations.pytorch.transforms import ToTensorV2
 
 swa=True
 
-dir="effv2_exp001"
+dir="effv2_exp002"
 net_type =  "efficientnet_v2s"
 
 

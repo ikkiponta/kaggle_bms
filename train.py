@@ -4,7 +4,8 @@ import os
 import torch
 import random
 import numpy as np
-from dataset import make_fold, BmsDataset, null_collate, FixNumSampler
+from datasets.dataset import make_fold, BmsDataset, null_collate, FixNumSampler
+from torch.utils.data import WeightedRandomSampler
 from utils import load_tokenizer
 from trainer import PytorchTrainer
 from models.tnt_transfomer import Net as NetA
@@ -48,7 +49,7 @@ else:
 def main(args):
     config = importlib.import_module(f"configs.{args.config}")
 
-    train_df, valid_df = make_fold("train-%d" % args.fold_num, img_size=None)
+    train_df, valid_df = make_fold("train-%d" % args.fold_num, small_ver=config.small_ver,  img_size=None)
     if 0:
         # Debug
         train_df = train_df[:200]
@@ -56,14 +57,20 @@ def main(args):
 
         train_df = train_df.reset_index(drop=True)
         valid_df = valid_df.reset_index(drop=True)
-    tokenizer = load_tokenizer()
+
+    
+    tokenizer = load_tokenizer(is_load=config.is_load)
 
     train_dataset = BmsDataset(train_df,tokenizer, config.train_transforms)
     valid_dataset = BmsDataset(valid_df,tokenizer, config.valid_transforms)
 
+    weights = train_df['length'].values
+    train_sampler = WeightedRandomSampler(weights, num_samples=len(train_dataset),
+                                            replacement=True)
+
     train_loader = torch.utils.data.DataLoader(
         train_dataset,
-        sampler = torch.utils.data.RandomSampler(train_dataset),
+        sampler = train_sampler,
         batch_size=config.batch_size,
         drop_last=True,
         num_workers=8,
@@ -83,7 +90,7 @@ def main(args):
     )
     
     net = AmpNet(net_type=config.net_type).cuda()
-    runner = PytorchTrainer(model=net, device=device, config=config)
+    runner = PytorchTrainer(model=net, device=device, config=config, tokenizer=tokenizer)
 
     # if os.path.exists(f"result/{args.config}/last-checkpoint.bin") and 1:
     #     runner.load("result/{args.config}/last-checkpoint.bin", False)
