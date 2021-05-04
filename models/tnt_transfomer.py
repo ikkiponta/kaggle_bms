@@ -12,9 +12,9 @@ from torch import Tensor
 from models.fairseq_transfomer import *
 
 
-image_dim   = 1024
-text_dim    = 1024
-decoder_dim = 1024
+image_dim   = 512
+text_dim    = 512
+decoder_dim = 512
 num_layer = 3
 num_head  = 8
 ff_dim = 1024
@@ -103,9 +103,9 @@ class Net(nn.Module):
     @torch.jit.export
     def forward_argmax_decode(self, image):
 
-        image_dim   = 384
-        text_dim    = 384
-        decoder_dim = 1024
+        image_dim   = 512
+        text_dim    = 512
+        decoder_dim = 512
         num_layer = 3
         num_head  = 8
         ff_dim = 1024
@@ -116,7 +116,7 @@ class Net(nn.Module):
             '<pad>': 38,
         }
         vocab_size = 39
-        image_size = 384
+        image_size = image_size_
         
         max_length = 400  #256 # 275
 

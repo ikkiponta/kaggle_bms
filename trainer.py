@@ -294,7 +294,7 @@ class PytorchTrainer:
             df_submit.loc[:,'image_id'] = image_ids
             df_submit.loc[:,'InChI'] = text #
 
-            return image_ids, text, lb_score
+            return df_submit, lb_score
 
         return text
     
