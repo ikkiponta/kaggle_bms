@@ -15,10 +15,10 @@ from models.fairseq_transfomer import *
 image_dim = 1024
 text_dim  = 1024
 decoder_dim = 1024
-num_layer = 2
+num_layer = 3
 num_head = 8
 ff_dim = 1024
-num_pixel=10*10
+num_pixel=12*12
 
 
 def swish(x, inplace: bool = False):
@@ -70,9 +70,7 @@ class Net(nn.Module):
 
         self.image_pos    = PositionEncode2D(image_dim,int(num_pixel**0.5)+1,int(num_pixel**0.5)+1) #nn.Identity() #
         self.image_encode = TransformerEncode(image_dim, ff_dim, num_head, num_layer)
-
         #---
-
         self.text_pos    = PositionEncode1D(text_dim,max_length)#nn.Identity() #
         self.token_embed = nn.Embedding(vocab_size, text_dim)
         self.text_decode = TransformerDecode(decoder_dim, ff_dim, num_head, num_layer)
@@ -112,7 +110,6 @@ class Net(nn.Module):
 
         # print("text: ", text_embed.shape) # torch.Size([300, 7, 1024])
 
-
         text_mask = np.triu(np.ones((max_length, max_length)), k=1).astype(np.uint8)
         text_mask = torch.autograd.Variable(torch.from_numpy(text_mask)==1).to(device)
 
@@ -135,10 +132,10 @@ class Net(nn.Module):
         image_dim = 1024
         text_dim  = 1024
         decoder_dim = 1024
-        num_layer = 2
+        num_layer = 3
         num_head = 8
         ff_dim = 1024
-        num_pixel=10*10
+        num_pixel=12*12
         # STOI = {
         #     '<sos>': 190,
         #     '<eos>': 191,
@@ -153,7 +150,7 @@ class Net(nn.Module):
             '<pad>': 38,
         }
         vocab_size = 39
-        image_size = 320
+        image_size = 384
         
         max_length = 400  #256 # 275
 
@@ -223,15 +220,23 @@ class Net(nn.Module):
         num_head = 8
         ff_dim = 1024
         num_pixel=10*10
-        STOI = {
-            '<sos>': 190,
-            '<eos>': 191,
-            '<pad>': 192,
-        }
+        # STOI = {
+        #     '<sos>': 190,
+        #     '<eos>': 191,
+        #     '<pad>': 192,
+        # }
+        # vocab_size = 193
+        #max_length = 300
 
-        image_size = 320
-        vocab_size = 193
-        max_length = 300  #256 # 275
+        STOI = {
+            '<sos>': 36,
+            '<eos>': 37,
+            '<pad>': 38,
+        }
+        vocab_size = 39
+        image_size = image_size_
+        
+        max_length = 400  #256 # 275
 
         #--------------------------------------------------
         device = image.device

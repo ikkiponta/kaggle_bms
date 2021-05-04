@@ -89,7 +89,7 @@ def main(args):
         collate_fn=null_collate,
     )
     
-    if "tnt" not in config.net:
+    if "tnt" not in config.net_type:
         net = AmpNet(net_type=config.net_type).cuda()
     else:
         net = AmpNet().cuda()

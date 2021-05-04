@@ -86,14 +86,14 @@ def main(args):
         if 0:
             df_valid = df_valid[:170]
         df_valid = df_valid.sort_values('length').reset_index(drop=True)
-        tokenizer = load_tokenizer()
+        tokenizer = load_tokenizer(is_load=config.is_load)
 
         valid_dataset = TestBmsDataset(df_valid,tokenizer, fast_remote_unrotate_augment)
 
         valid_loader = torch.utils.data.DataLoader(
             valid_dataset,
             sampler = torch.utils.data.SequentialSampler(valid_dataset),
-            batch_size=150,
+            batch_size=1024,
             drop_last=False,
             num_workers=4,
             pin_memory=True,
@@ -102,19 +102,19 @@ def main(args):
 
     else:
         print("calc CV")
-        _, df_valid = make_fold("train-%d" % 2, img_size=None)
+        _, df_valid = make_fold("train-%d" % 2, img_size=None,  small_ver=config.small_ver)
         
         # num = 5_000 #200_000
         num = 200_000
         df_valid = df_valid[:num]
 
-        tokenizer = load_tokenizer()
+        tokenizer = load_tokenizer(is_load=config.is_load)
         valid_dataset = BmsDataset(df_valid,tokenizer, config.valid_transforms)
         valid_loader = torch.utils.data.DataLoader(
             valid_dataset,
-            sampler=torch.utils.data.SequentialSampler(valid_dataset),
-            # sampler=FixNumSampler(valid_dataset, num), 
-            batch_size=150,
+            # sampler=torch.utils.data.SequentialSampler(valid_dataset),
+            sampler=FixNumSampler(valid_dataset, num), 
+            batch_size=1024,
             drop_last=False,
             num_workers=4,
             pin_memory=True,
@@ -125,10 +125,10 @@ def main(args):
     net = NetB(net_type=config.net_type).cuda()
     # net = torch.optim.swa_utils.AveragedModel(net)
 
-    runner = PytorchTrainer(model=net, device=device, config=config)
+    runner = PytorchTrainer(model=net, device=device, config=config, tokenizer=tokenizer)
     # runner.load(f"result/{config.dir}/last-checkpoint.bin", jit=True)
     # runner.load(f"result/{config.dir}/best-checkpoint-009epoch.bin", jit=True)
-    runner.load(f"result/effv2_exp002/swa_last-checkpoint.bin", jit=True)
+    runner.load(f"result/effv2_exp003/swa_last-checkpoint.bin", jit=True)
 
     if mode == "submit":
         predict = runner.predict(valid_loader)
@@ -147,7 +147,7 @@ def main(args):
         df_cv, score = runner.predict(valid_loader, mode=args.mode)
         print("score = ", score)
 
-        df_cv.to_csv(f"result/{config.dir}/submit__cv.csv", index=False)
+        df_cv.to_csv(f"result/{config.dir}/submit_cv.csv", index=False)
 
 
 if __name__ == "__main__":
