@@ -89,7 +89,10 @@ def main(args):
         collate_fn=null_collate,
     )
     
-    net = AmpNet(net_type=config.net_type).cuda()
+    if "tnt" not in config.net:
+        net = AmpNet(net_type=config.net_type).cuda()
+    else:
+        net = AmpNet().cuda()
     runner = PytorchTrainer(model=net, device=device, config=config, tokenizer=tokenizer)
 
     # if os.path.exists(f"result/{args.config}/last-checkpoint.bin") and 1:

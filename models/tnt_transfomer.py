@@ -12,8 +12,8 @@ from torch import Tensor
 from models.fairseq_transfomer import *
 
 
-image_dim   = 384
-text_dim    = 384
+image_dim   = 1024
+text_dim    = 1024
 decoder_dim = 1024
 num_layer = 3
 num_head  = 8
