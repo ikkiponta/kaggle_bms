@@ -2,6 +2,7 @@ from utils import YNakamaTokenizer, read_pickle_from_file
 from configure import vocab_size, max_length, STOI
 
 import cv2
+import os
 import pandas as pd
 import numpy as np
 import random
@@ -23,6 +24,7 @@ def pad_sequence_to_max_length(sequence, max_length, padding_value):
         pad_sequence[b, :L, ...] = s
     return pad_sequence
 
+
 def load_tokenizer():
     tokenizer = YNakamaTokenizer(is_load=True)
     print('len(tokenizer) : vocab_size', len(tokenizer))
@@ -33,27 +35,28 @@ def load_tokenizer():
 
 #(2424186, 6)
 #Index(['image_id', 'InChI', 'formula', 'text', 'sequence', 'length'], dtype='object')
-def make_fold(mode='train-1', small_ver=False,  img_size="224", data_dir="./data"):
+def make_fold(mode='train-1', data_dir="./data"):
+    mode, fold, tokenizer, img_size = mode.split("_")
     if 'train' in mode:
-        if small_ver:
+        if tokenizer == "small":
             df = read_pickle_from_file(data_dir+'/df_train_small.csv.pickle')
         else:
             df = read_pickle_from_file(data_dir+'/df_train.more.csv.pickle')
         df_fold = pd.read_csv(data_dir+'/df_fold.csv')
         df = df.merge(df_fold, on='image_id')
 
-        if img_size is None:
+        if not os.path.exists(f"./data/train_{img_size}"):
             df.loc[:,'path']=f'train'
         else:
             df.loc[:,'path']=f'train_{img_size}'
-        # df.loc[:,'path']=f'train'
+
         df.loc[:, 'orientation'] = 0
 
         df['fold'] = df['fold'].astype(int)
         #print(df.groupby(['fold']).size()) #404_031
         #print(df.columns)
 
-        fold = int(mode[-1])
+        fold = int(fold)
         df_train = df[df.fold != fold].reset_index(drop=True)
         df_valid = df[df.fold == fold].reset_index(drop=True)
         return df_train, df_valid
