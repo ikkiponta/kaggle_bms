@@ -7,19 +7,29 @@ import albumentations as A
 from albumentations.pytorch.transforms import ToTensorV2
 
 
+# image_dim = 1024
+# text_dim  = 1024
+# decoder_dim = 1024
+# num_layer = 3
+# num_head = 8
+# ff_dim = 1024
+# num_pixel=12*12
+
 swa=True
 is_load="small_tokenizer.stoi.pickle"
 small_ver=True
+
+hard_dir = None
 
 dir="effv2_exp004"
 net_type =  "efficientnet_v2s"
 
 
 num_workers=4
-batch_size=64
+batch_size=80
 n_epochs=15
 img_size=(384, 384)
-lr = 1e-3/4
+lr = 1e-4
 
 optimizer_name = "radam"
 optimizer_params = {
@@ -39,12 +49,20 @@ optimizer_params = {
 #     "eta_min": 1e-6
 # }
 
-scheduler_name = "CosineAnnealingWarmRestarts"
+# scheduler_name = "CosineAnnealingWarmRestarts"
+# scheduler_params = {
+#     "warmup_factor": 7,
+#     "T_0": n_epochs-1,
+#     "T_multi": 1,
+#     "eta_min": 1e-6
+# }
+
+scheduler_name = "ReduceLROnPlateau"
 scheduler_params = {
-    "warmup_factor": 7,
-    "T_0": n_epochs-1,
-    "T_multi": 1,
-    "eta_min": 1e-6
+    "warmup_factor": 0,
+    "mode": "min",
+    "factor": 0.1,
+    "patience": 2,
 }
 
 
@@ -76,5 +94,5 @@ verbose_step = 1
 # -------------4------
 
 # --------------------
-step_scheduler = True  # do scheduler.step after optimizer.step
-validation_scheduler = False  # do scheduler.step after validation stage loss
+step_scheduler = False  # do scheduler.step after optimizer.step
+validation_scheduler = True  # do scheduler.step after validation stage loss

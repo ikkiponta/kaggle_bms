@@ -11,14 +11,14 @@ swa=True
 is_load="small_tokenizer.stoi.pickle"
 small_ver=True
 
-dir="effv2_exp004"
+dir="effv2_exp003"
 net_type =  "efficientnet_v2s"
 
 
 num_workers=4
 batch_size=124
 n_epochs=15
-img_size=(384, 384)
+img_size=(320, 320)
 lr = 1e-3/4
 
 optimizer_name = "radam"
