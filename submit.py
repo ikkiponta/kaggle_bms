@@ -62,20 +62,6 @@ def fast_remote_unrotate_augment(r):
     return r
 
 #************************************************
-# import torch.cuda.amp as amp
-
-# if 0:
-#     class AmpNet(NetA):
-#         @torch.cuda.amp.autocast()
-#         def forward(self, *args):
-#             return super(AmpNet, self).forward(*args)
-
-# else:
-#     class AmpNet(NetB):
-#         @torch.cuda.amp.autocast()
-#         def forward(self, *args):
-#             return super(AmpNet, self).forward(*args)
-
 
 def main(args):
     config = importlib.import_module(f"configs.{args.config}")
@@ -85,15 +71,16 @@ def main(args):
         df_valid = make_fold('test')
         if 0:
             df_valid = df_valid[:170]
+            
         df_valid = df_valid.sort_values('length').reset_index(drop=True)
-        tokenizer = load_tokenizer(is_load=config.is_load)
+        tokenizer = load_tokenizer(is_load=config.tokenizer_path)
 
         valid_dataset = TestBmsDataset(df_valid,tokenizer, fast_remote_unrotate_augment)
 
         valid_loader = torch.utils.data.DataLoader(
             valid_dataset,
             sampler = torch.utils.data.SequentialSampler(valid_dataset),
-            batch_size=1024,
+            batch_size=512,
             drop_last=False,
             num_workers=4,
             pin_memory=True,
@@ -102,19 +89,19 @@ def main(args):
 
     else:
         print("calc CV")
-        _, df_valid = make_fold("train-%d" % 2, img_size=None,  small_ver=config.small_ver)
+        train_df, df_valid = make_fold(config.mode)
         
         # num = 5_000 #200_000
         num = 200_000
         df_valid = df_valid[:num]
 
-        tokenizer = load_tokenizer(is_load=config.is_load)
+        tokenizer = load_tokenizer(is_load=config.tokenizer_path)
         valid_dataset = BmsDataset(df_valid,tokenizer, config.valid_transforms)
         valid_loader = torch.utils.data.DataLoader(
             valid_dataset,
             # sampler=torch.utils.data.SequentialSampler(valid_dataset),
             sampler=FixNumSampler(valid_dataset, num), 
-            batch_size=1024,
+            batch_size=512,
             drop_last=False,
             num_workers=4,
             pin_memory=True,
@@ -127,8 +114,8 @@ def main(args):
 
     runner = PytorchTrainer(model=net, device=device, config=config, tokenizer=tokenizer)
     # runner.load(f"result/{config.dir}/last-checkpoint.bin", jit=True)
-    # runner.load(f"result/{config.dir}/best-checkpoint-009epoch.bin", jit=True)
-    runner.load(f"result/effv2_exp003/swa_last-checkpoint.bin", jit=True)
+    runner.load(f"result/{config.dir}/best-checkpoint-002epoch.bin", jit=True)
+    # runner.load(f"result/{config.dir}/swa_last-checkpoint.bin", jit=True)
 
     if mode == "submit":
         predict = runner.predict(valid_loader)
