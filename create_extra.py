@@ -2,6 +2,7 @@ import numpy as np
 import pandas as pd
 import re
 from tqdm.auto import tqdm
+import glob
 tqdm.pandas()
 import os
 import torch
@@ -172,7 +173,7 @@ class ExternalDataset(Dataset):
 
 
 def create_image(image_id, inchi):
-    image = noisy_inchi(inchi, inchi_path=f'{OUTPUT_DIR}{image_id}.png')
+    image = noisy_inchi(inchi, inchi_path=f'{OUTPUT_DIR}{image_id}')
     print(f'{OUTPUT_DIR}/{image_id}.png')
     print(image.shape)
 
@@ -190,7 +191,18 @@ if __name__ == "__main__":
 
     extra = extra.query("length >= 150 and length < 400")
     print(extra.shape)
+   
+
+    l = set([i.split("/")[-1] for i in glob.glob("/home/koga/workspace/kaggle_molecular_translation/data/extra_320/*")])
+
+    extra = extra[~extra["image_id"].isin(l)]
     ext_dataset = ExternalDataset(extra, tokenizer, transform=get_transforms(data='valid')) 
 
-    # ext_dataset[0]
-    processed = Parallel(n_jobs=-1, verbose=3)([delayed(ext_dataset[i])for i in range(82000, extra.shape[0])])
+    print("remainging: ", extra.shape[0])
+    for i in range(180, extra.shape[0]):
+        ext_dataset[i]
+        if i%100 == 0: print(i)
+
+    # Parallel(n_jobs=-1, verbose=8)([delayed(ext_dataset[i])() for i in range(extra.shape[0])])
+
+

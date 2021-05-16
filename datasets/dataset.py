@@ -36,8 +36,9 @@ def load_tokenizer():
 #(2424186, 6)
 #Index(['image_id', 'InChI', 'formula', 'text', 'sequence', 'length'], dtype='object')
 def make_fold(mode='train-1', data_dir="./data"):
-    mode, fold, tokenizer, img_size = mode.split("_")
+    
     if 'train' in mode:
+        mode, fold, tokenizer, img_size = mode.split("_")
         if tokenizer == "small":
             df = read_pickle_from_file(data_dir+'/df_train_small.csv.pickle')
         else:
@@ -150,7 +151,12 @@ class BmsDataset(Dataset):
     def __getitem__(self, index):
         d = self.df.iloc[index]
 
-        image_file = self.data_dir +'/%s/%s/%s/%s/%s.png'%(d.path, d.image_id[0], d.image_id[1], d.image_id[2], d.image_id)
+        if "train" in d.path:
+            image_file = self.data_dir +'/%s/%s/%s/%s.png'%(d.path, d.image_id[1], d.image_id[2], d.image_id)
+        elif "extra" in d.path:
+            image_file = self.data_dir +'/%s/%s'%(d.path, d.image_id)
+
+        # print(image_file)
         image = cv2.imread(image_file,cv2.IMREAD_GRAYSCALE)
         token = d.sequence
         r = {

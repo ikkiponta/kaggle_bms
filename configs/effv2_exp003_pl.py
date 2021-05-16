@@ -9,11 +9,11 @@ from albumentations.pytorch.transforms import ToTensorV2
 
 swa=True
 tokenizer_path="small_tokenizer.stoi.pickle"
-is_load = "result/effv2_exp003/swa_last-checkpoint.bin"
+is_load = "result/effv2_exp003_pl/last-checkpoint.bin"
 
 dir="effv2_exp003_pl"
 net_type =  "efficientnet_v2s"
-mode = "train_2_small_320" # {mode}_{fold_num}_{tokenizer}_{img_size}
+mode = "train_2_small_-1" # {mode}_{fold_num}_{tokenizer}_{img_size}
 
 
 num_workers=4

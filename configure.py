@@ -18,6 +18,6 @@ else:
     }
 
 
-    image_size_ = 384
+    image_size_ = 320
     vocab_size = 39
     max_length = 400 #391

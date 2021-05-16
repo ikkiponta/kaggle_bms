@@ -4,6 +4,7 @@ import os
 import torch
 import random
 import numpy as np
+import pandas as pd
 from datasets.dataset import make_fold, BmsDataset, null_collate, FixNumSampler
 from torch.utils.data import WeightedRandomSampler
 from utils import load_tokenizer
@@ -49,7 +50,7 @@ else:
 def main(args):
     config = importlib.import_module(f"configs.{args.config}")
 
-    train_df, valid_df = make_fold("train-%d" % args.fold_num, small_ver=config.small_ver,  img_size=None)
+    train_df, valid_df = make_fold(config.mode)
     if 0:
         # Debug
         train_df = train_df[:200]
@@ -57,6 +58,11 @@ def main(args):
 
         train_df = train_df.reset_index(drop=True)
         valid_df = valid_df.reset_index(drop=True)
+
+    if config.hard_dir is not None:
+        hard_df = pd.read_csv("result/" + config.hard_dir)
+        hard_df = hard_df[hard_df["score"] != 0].reset_index()
+        train_df = train_df[train_df["image_id"].isin(hard_df.image_id.values)].reset_index()
 
     
     tokenizer = load_tokenizer(is_load=config.is_load)
@@ -95,8 +101,8 @@ def main(args):
         net = AmpNet().cuda()
     runner = PytorchTrainer(model=net, device=device, config=config, tokenizer=tokenizer)
 
-    # if os.path.exists(f"result/{args.config}/last-checkpoint.bin") and 1:
-    #     runner.load("result/{args.config}/last-checkpoint.bin", False)
+    if  1:
+        runner.load("result/effv2_exp004/last-checkpoint.bin", jit=False, only_model=True)
     
     runner.fit(train_loader=train_loader, validation_loader=valid_loader)
 

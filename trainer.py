@@ -276,7 +276,7 @@ class PytorchTrainer:
             
 
             valid_num += batch_size
-        assert(valid_num == len(valid_loader.dataset))
+        # assert(valid_num == len(valid_loader.dataset))
         print('')
 
         if mode != "submit":
@@ -293,6 +293,7 @@ class PytorchTrainer:
             df_submit = pd.DataFrame()
             df_submit.loc[:,'image_id'] = image_ids
             df_submit.loc[:,'InChI'] = text #
+            df_submit.loc[:, "score"] = score
 
             return df_submit, lb_score
 
@@ -320,20 +321,27 @@ class PytorchTrainer:
         }, path)
 
 
-    def load(self, path, jit=True):
+    def load(self, path, jit=True, only_model=True):
         checkpoint = torch.load(path)
         try:
             self.model.load_state_dict(checkpoint['model_state_dict'], strict=True)
         except:
             state_dict = checkpoint["model_state_dict"]
             state_dict = {k[7:] if k.startswith('module.') else k: state_dict[k] for k in state_dict.keys()}
-            del state_dict["n_averaged"]
+            try:
+                del state_dict["n_averaged"]
+            except:
+                pass
             self.model.load_state_dict(state_dict)
-            
-        self.optimizer.load_state_dict(checkpoint['optimizer_state_dict'])
-        self.scheduler.load_state_dict(checkpoint['scheduler_state_dict'])
-        self.best_summary_loss = checkpoint['best_summary_loss']
-        self.epoch = checkpoint['epoch'] + 1
+        
+        if not only_model:
+            self.optimizer.load_state_dict(checkpoint['optimizer_state_dict'])
+            self.scheduler.load_state_dict(checkpoint['scheduler_state_dict'])
+            self.best_summary_loss = checkpoint['best_summary_loss']
+            self.epoch = checkpoint['epoch'] + 1
+            if 1:
+                self.swa_model = AveragedModel(self.model)
+                self.swa_scheduler  = SWALR(self.optimizer, swa_lr=self.config.lr, anneal_strategy="cos", anneal_epochs=10)
 
         if jit:
             self.model = torch.jit.script(self.model)

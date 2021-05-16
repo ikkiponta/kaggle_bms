@@ -1,0 +1,89 @@
+Fitter prepared. Device is cuda
+
+2021-05-12T03:22:15.622083
+LR: 0.00025
+Fitter prepared. Device is cuda
+
+2021-05-12T03:29:04.053295
+LR: 0.00025
+Fitter prepared. Device is cuda
+
+2021-05-12T03:33:11.200079
+LR: 0.00025
+Fitter prepared. Device is cuda
+
+2021-05-12T03:54:48.810489
+LR: 0.00025
+[RESULT]: Train. Epoch: 0, summary_loss: 0.66025, time: 23491.63945
+[RESULT]: Val. Epoch: 0, summary_loss: 0.09015, levenshtein: 5.02600 time: 58.50263
+
+2021-05-12T10:27:21.524515
+LR: 0.001
+[RESULT]: Train. Epoch: 1, summary_loss: 0.20749, time: 23140.29279
+[RESULT]: Val. Epoch: 1, summary_loss: 0.02785, levenshtein: 2.18420 time: 65.32691
+
+2021-05-12T16:54:11.229450
+LR: 0.001
+[RESULT]: Train. Epoch: 2, summary_loss: 0.12117, time: 23107.69364
+[RESULT]: Val. Epoch: 2, summary_loss: 0.02242, levenshtein: 1.98540 time: 71.28368
+
+2021-05-12T23:20:34.273780
+LR: 0.000987476492134821
+[RESULT]: Train. Epoch: 3, summary_loss: 0.09942, time: 23102.76797
+[RESULT]: Val. Epoch: 3, summary_loss: 0.01093, levenshtein: 1.50180 time: 70.64497
+
+2021-05-13T05:46:51.839414
+LR: 0.0009505339495172585
+[RESULT]: Train. Epoch: 4, summary_loss: 0.07459, time: 23146.61116
+[RESULT]: Val. Epoch: 4, summary_loss: 0.00974, levenshtein: 1.45060 time: 66.78523
+
+2021-05-13T12:13:55.430560
+LR: 0.000891024825492781
+[RESULT]: Train. Epoch: 5, summary_loss: 0.06767, time: 23140.19406
+[RESULT]: Val. Epoch: 5, summary_loss: 0.00867, levenshtein: 1.41600 time: 71.64026
+
+2021-05-13T18:40:51.981234
+LR: 0.0008119331560284375
+[RESULT]: Train. Epoch: 6, summary_loss: 0.06198, time: 23109.49387
+[RESULT]: Val. Epoch: 6, summary_loss: 0.00880, levenshtein: 1.39800 time: 69.08994
+
+2021-05-14T01:07:13.537475
+LR: 0.0007172249276892204
+[RESULT]: Train. Epoch: 7, summary_loss: 0.05483, time: 23133.38690
+[RESULT]: Val. Epoch: 7, summary_loss: 0.00692, levenshtein: 1.32700 time: 72.02590
+
+2021-05-14T07:34:03.170293
+LR: 0.0006116492065111791
+[RESULT]: Train. Epoch: 8, summary_loss: 0.05228, time: 23141.60889
+[RESULT]: Val. Epoch: 8, summary_loss: 0.00629, levenshtein: 1.32060 time: 69.18100
+
+2021-05-14T14:00:58.349482
+LR: 0.0005005000000000001
+[RESULT]: Train. Epoch: 9, summary_loss: 0.04820, time: 23152.98085
+[RESULT]: Val. Epoch: 9, summary_loss: 0.00607, levenshtein: 1.30820 time: 72.62466
+
+2021-05-14T20:28:08.073380
+LR: 0.00038935079348882104
+[RESULT]: Train. Epoch: 10, summary_loss: 0.04394, time: 23106.55524
+[RESULT]: Val. Epoch: 10, summary_loss: 0.00579, levenshtein: 1.29140 time: 65.67844
+
+2021-05-15T02:54:25.140377
+LR: 0.0002837750723107798
+[RESULT]: Train. Epoch: 11, summary_loss: 0.04127, time: 23135.97516
+[RESULT]: Val. Epoch: 11, summary_loss: 0.00539, levenshtein: 1.27100 time: 64.58466
+
+2021-05-15T09:21:09.838266
+LR: 0.00018906684397156263
+[RESULT]: Train. Epoch: 12, summary_loss: 0.03849, time: 23158.59024
+[RESULT]: Val. Epoch: 12, summary_loss: 0.00521, levenshtein: 1.25780 time: 63.76868
+
+2021-05-15T15:48:16.350740
+LR: 0.00019055798443614398
+[RESULT]: Train. Epoch: 13, summary_loss: 0.03796, time: 23203.09389
+[RESULT]: Val. Epoch: 13, summary_loss: 0.00479, levenshtein: 1.24980 time: 70.24385
+
+2021-05-15T22:16:14.028574
+LR: 0.00019488544261182827
+[RESULT]: Train. Epoch: 14, summary_loss: 0.03736, time: 31851.70955
+[RESULT]: Val. Epoch: 14, summary_loss: 0.00475, levenshtein: 1.24960 time: 59.71319
+Fitter prepared. Device is cuda
