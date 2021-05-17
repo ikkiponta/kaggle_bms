@@ -84,7 +84,7 @@ def main(args):
     if mode == "submit":
         df_valid = make_fold('test')
         if 0:
-            df_valid = df_valid[:170]
+            df_valid = df_valid[:170] 
         df_valid = df_valid.sort_values('length').reset_index(drop=True)
         tokenizer = load_tokenizer()
 
@@ -93,9 +93,9 @@ def main(args):
         valid_loader = torch.utils.data.DataLoader(
             valid_dataset,
             sampler = torch.utils.data.SequentialSampler(valid_dataset),
-            batch_size=150,
+            batch_size=256,
             drop_last=False,
-            num_workers=4,
+            num_workers=16,
             pin_memory=True,
             # collate_fn=null_collate,
         )
@@ -104,8 +104,8 @@ def main(args):
         print("calc CV")
         _, df_valid = make_fold("train-%d" % 2, img_size=None)
         
-        # num = 5_000 #200_000
-        num = 200_000
+        num = 50_000 #200_000
+        # num = 200_000
         df_valid = df_valid[:num]
 
         tokenizer = load_tokenizer()
@@ -114,9 +114,9 @@ def main(args):
             valid_dataset,
             #sampler=SequentialSampler(valid_dataset),
             sampler=FixNumSampler(valid_dataset, num), 
-            batch_size=150,
+            batch_size=292,
             drop_last=False,
-            num_workers=4,
+            num_workers=16,
             pin_memory=True,
             collate_fn=null_collate,
         )
@@ -131,8 +131,8 @@ def main(args):
     runner.load(f"result/effv2_exp002/swa_last-checkpoint.bin", jit=True)
 
     if mode == "submit":
-        predict = runner.predict(valid_loader)
-        # predict = read_pickle_from_file(f"result/{config.dir}/pre_text.pickle")
+        # predict = runner.predict(valid_loader)
+        predict = read_pickle_from_file(f"result/{config.dir}/pre_text.pickle")
 
         if 0:
             predict = [normalize_inchi(t) for t in predict]  #
@@ -158,7 +158,8 @@ if __name__ == "__main__":
     parser.add_argument(
         "--config",
         "-c",
-        required=True,
+        # required=True,
+        default='effv2_exp002'
     )
 
     parser.add_argument(
@@ -171,7 +172,8 @@ if __name__ == "__main__":
     parser.add_argument(
         "--mode",
         type=str,
-        default="submit",
+        # default="submit",
+        default='cv'
     )
 
     parser.add_argument(

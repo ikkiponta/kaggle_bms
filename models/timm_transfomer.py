@@ -317,6 +317,7 @@ class Net(nn.Module):
         image_embed = image_embed.reshape(num_pixel, batch_size, image_dim)
         image_embed = self.image_encode(image_embed)
 
+        preds = torch.zeros((batch_size, max_length, vocab_size), dtype=torch.float, device=device) - 20
         token = torch.full((batch_size, max_length), STOI['<pad>'],dtype=torch.long).to(device)
         text_pos = self.text_pos.pos
         token[:,0] = STOI['<sos>']
@@ -349,14 +350,17 @@ class Net(nn.Module):
                 #print(incremental_state.keys())
 
                 l = self.logit(x)
+                preds[:, t+1] = l
                 k = torch.argmax(l, -1)  # predict max
                 token[:, t+1] = k
 
                 if ((k == eos) | (k == pad)).all():  break
 
 
-
-        predict = token[:, 1:]
+        return preds[:, 1:]
+        # if logits:
+        #     return preds[:, 1:]
+        # predict = token[:, 1:]
         return predict
 
 

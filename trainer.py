@@ -11,6 +11,7 @@ import Levenshtein
 from torch.cuda.amp import GradScaler, autocast
 from optimizers.optimizer_factory import get_optimizer
 from torch.optim.swa_utils import AveragedModel, SWALR
+from tta import do_tta
 
 
 import warnings
@@ -260,14 +261,15 @@ class PytorchTrainer:
             self.model.eval()
             with torch.no_grad():
                 with autocast():
-                    k = self.model.forward_argmax_decode(image)
+                    k, prob = do_tta(self.model, image, eos_token=191)
+                    # k = self.model.forward_argmax_decode(image)
 
                     # token = batch['token'].cuda()
                     # length = batch['length']
                     # logit = data_parallel(net,(image, token, length))
                     # k = logit.argmax(-1)
 
-                    k = k.detach().cpu().numpy()
+                    # k = k.detach().cpu().numpy()
                     k = self.tokenizer.predict_to_inchi(k)
                     text.extend(k)
             
