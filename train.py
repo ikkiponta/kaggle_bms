@@ -10,7 +10,7 @@ from torch.utils.data import WeightedRandomSampler
 from utils import load_tokenizer
 from trainer import PytorchTrainer
 from models.tnt_transfomer import Net as NetA
-from models.timm_transfomer import Net as NetB
+from models.cnn_transfomer import Net as NetB
 from models.multiencoder_transfomer import Net as NetC
 
 
@@ -95,13 +95,11 @@ def main(args):
         collate_fn=null_collate,
     )
     
-    if "tnt" not in config.net_type:
-        net = AmpNet(net_type=config.net_type).cuda()
-    else:
-        net = AmpNet().cuda()
+
+    net = AmpNet(**config.model_params).cuda()
     runner = PytorchTrainer(model=net, device=device, config=config, tokenizer=tokenizer)
 
-    if  1:
+    if  0:
         runner.load("result/effv2_exp004/last-checkpoint.bin", jit=False, only_model=True)
     
     runner.fit(train_loader=train_loader, validation_loader=valid_loader)

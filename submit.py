@@ -114,8 +114,8 @@ def main(args):
 
     runner = PytorchTrainer(model=net, device=device, config=config, tokenizer=tokenizer)
     # runner.load(f"result/{config.dir}/last-checkpoint.bin", jit=True)
-    runner.load(f"result/{config.dir}/best-checkpoint-002epoch.bin", jit=True)
-    # runner.load(f"result/{config.dir}/swa_last-checkpoint.bin", jit=True)
+    # runner.load(f"result/{config.dir}/best-checkpoint-002epoch.bin", jit=True)
+    runner.load(f"result/{config.dir}/swa_last-checkpoint.bin", jit=True)
 
     if mode == "submit":
         predict = runner.predict(valid_loader)
