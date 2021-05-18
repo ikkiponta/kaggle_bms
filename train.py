@@ -65,7 +65,7 @@ def main(args):
         train_df = train_df[train_df["image_id"].isin(hard_df.image_id.values)].reset_index()
 
     
-    tokenizer = load_tokenizer(is_load=config.is_load)
+    tokenizer = load_tokenizer(is_load=config.tokenizer_path)
 
     train_dataset = BmsDataset(train_df,tokenizer, config.train_transforms)
     valid_dataset = BmsDataset(valid_df,tokenizer, config.valid_transforms)

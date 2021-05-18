@@ -139,23 +139,10 @@ class Net(nn.Module):
 
 
     @torch.jit.export
-    def forward_argmax_decode(self, image):
-
-        STOI = {
-            '<sos>': 36,
-            '<eos>': 37,
-            '<pad>': 38,
-        }
-        vocab_size = 39
-        image_size = image_size_
-        
-        max_length = 400  #256 # 275
-
+    def forward_argmax_decode(self, image, logits=False):
         #--------------------------------------------------
         device = image.device
         batch_size = len(image)
-
-        #---
 
         image_embed = self.cnn(image)
         image_embed = self.image_embed(image_embed)
@@ -164,45 +151,42 @@ class Net(nn.Module):
         image_embed = image_embed.reshape(self.num_pixel, batch_size, self.image_dim)
         image_embed = self.image_encode(image_embed)
 
-        token = torch.full((batch_size, max_length), STOI['<pad>'],dtype=torch.long).to(device)
+
+        preds = torch.zeros((batch_size, self.max_length, self.vocab_size), dtype=torch.float, device=device) - 20
+        token = torch.full((batch_size, self.max_length), STOI['<pad>'], dtype=torch.long, device=device)
         text_pos = self.text_pos.pos
-        token[:,0] = STOI['<sos>']
+        token[:, 0] = STOI['<sos>']
 
-
-        #-------------------------------------
-        eos = STOI['<eos>']
-        pad = STOI['<pad>']
-
+        # -------------------------------------
         # fast version
-        # https://github.com/pytorch/fairseq/blob/21b8fb5cb1a773d0fdc09a28203fe328c4d2b94b/fairseq/sequence_generator.py#L245-L247
-        if 1:
-            #incremental_state = {}
-            incremental_state = torch.jit.annotate(
-                Dict[str, Dict[str, Optional[Tensor]]],
-                torch.jit.annotate(Dict[str, Dict[str, Optional[Tensor]]], {}),
-            )
-            for t in range(max_length-1):
-                #last_token = token [:,:(t+1)]
-                #text_embed = self.token_embed(last_token)
-                #text_embed = self.text_pos(text_embed) #text_embed + text_pos[:,:(t+1)] #
+        #incremental_state = {}
+        incremental_state = torch.jit.annotate(
+            Dict[str, Dict[str, Optional[Tensor]]],
+            torch.jit.annotate(Dict[str, Dict[str, Optional[Tensor]]], {}),
+        )
+        for t in range(self.max_length-1):
+            #last_token = token [:,:(t+1)]
+            #text_embed = self.token_embed(last_token)
+            #text_embed = self.text_pos(text_embed) #text_embed + text_pos[:,:(t+1)] #
 
-                last_token = token[:, t]
-                text_embed = self.token_embed(last_token)
-                text_embed = text_embed + text_pos[:,t] #
-                text_embed = text_embed.reshape(1,batch_size, self.text_dim)
+            last_token = token[:, t]
+            text_embed = self.token_embed(last_token)
+            text_embed = text_embed + text_pos[:, t]
+            text_embed = text_embed.reshape(1, batch_size, self.text_dim)
 
-                x = self.text_decode.forward_one(text_embed, image_embed, incremental_state)
-                x = x.reshape(batch_size, self.decoder_dim)
-                #print(incremental_state.keys())
+            x = self.text_decode.forward_one(text_embed, image_embed, incremental_state)
+            x = x.reshape(batch_size, self.decoder_dim)
+            # print(incremental_state.keys())
 
-                l = self.logit(x)
-                k = torch.argmax(l, -1)  # predict max
-                token[:, t+1] = k
+            l = self.logit(x)
+            preds[:, t+1] = l
+            k = torch.argmax(l, -1)  # predict max
+            token[:, t+1] = k
+            if ((k == STOI['<eos>']) | (k == STOI['<sos>'])).all():
+                break
 
-                if ((k == eos) | (k == pad)).all():  break
-
-
-
+        if logits:
+            return preds[:, 1:]
         predict = token[:, 1:]
         return predict
 
