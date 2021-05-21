@@ -139,10 +139,17 @@ class Net(nn.Module):
 
 
     @torch.jit.export
-    def forward_argmax_decode(self, image, logits=False):
+    def forward_argmax_decode(self, image):
         #--------------------------------------------------
         device = image.device
         batch_size = len(image)
+        max_length = 400
+        vocab_size=39
+        STOI = {
+            '<sos>': 36,
+            '<eos>': 37,
+            '<pad>': 38,
+        }
 
         image_embed = self.cnn(image)
         image_embed = self.image_embed(image_embed)
@@ -152,8 +159,8 @@ class Net(nn.Module):
         image_embed = self.image_encode(image_embed)
 
 
-        preds = torch.zeros((batch_size, self.max_length, self.vocab_size), dtype=torch.float, device=device) - 20
-        token = torch.full((batch_size, self.max_length), STOI['<pad>'], dtype=torch.long, device=device)
+        preds = torch.zeros((batch_size, max_length, vocab_size), dtype=torch.float, device=device) - 20
+        token = torch.full((batch_size, max_length), STOI['<pad>'], dtype=torch.long, device=device)
         text_pos = self.text_pos.pos
         token[:, 0] = STOI['<sos>']
 
@@ -164,7 +171,7 @@ class Net(nn.Module):
             Dict[str, Dict[str, Optional[Tensor]]],
             torch.jit.annotate(Dict[str, Dict[str, Optional[Tensor]]], {}),
         )
-        for t in range(self.max_length-1):
+        for t in range(max_length-1):
             #last_token = token [:,:(t+1)]
             #text_embed = self.token_embed(last_token)
             #text_embed = self.text_pos(text_embed) #text_embed + text_pos[:,:(t+1)] #
@@ -185,8 +192,8 @@ class Net(nn.Module):
             if ((k == STOI['<eos>']) | (k == STOI['<sos>'])).all():
                 break
 
-        if logits:
-            return preds[:, 1:]
+        # if logits:
+        return preds[:, 1:]
         predict = token[:, 1:]
         return predict
 

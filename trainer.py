@@ -56,7 +56,7 @@ class PytorchTrainer:
 
         if config.swa:
             self.swa_model = AveragedModel(model)
-            self.swa_scheduler  = SWALR(self.optimizer, swa_lr=self.config.lr, anneal_strategy="cos", anneal_epochs=10)
+            self.swa_scheduler  = SWALR(self.optimizer, swa_lr=self.config.swa_lr, anneal_strategy="cos", anneal_epochs=10)
 
         self.log(f'Fitter prepared. Device is {self.device}')
 
@@ -269,7 +269,7 @@ class PytorchTrainer:
             with torch.no_grad():
                 with autocast():
                     if tta:
-                        k = self.do_tta(image)
+                        k,_ = self.do_tta(image)
                     else:
                         k = self.model.forward_argmax_decode(image)
                         k = k.detach().cpu().numpy()
@@ -279,7 +279,7 @@ class PytorchTrainer:
                     # logit = data_parallel(net,(image, token, length))
                     # k = logit.argmax(-1)
 
-                    k = k.detach().cpu().numpy()
+                    # k = k.detach().cpu().numpy()
                     k = self.tokenizer.predict_to_inchi(k)
                     text.extend(k)
             
@@ -308,15 +308,16 @@ class PytorchTrainer:
 
         return text
 
+
     def do_tta(self, x, **kwargs):
         # print(kwargs)
-        preds1 = F.softmax(model.forward_logit(x, **kwargs), -1).cpu().numpy()
+        preds1 = F.softmax(self.model.forward_argmax_decode(x, **kwargs), -1).cpu().numpy()
         # return preds1.argmax(-1), np.zeros((preds1.shape[0],))
-        preds2 = F.softmax(model.forward_logit(x.flip(2), **kwargs), -1).cpu().numpy()
+        preds2 = F.softmax(self.model.forward_argmax_decode(x.flip(2), **kwargs), -1).cpu().numpy()
         # for me center crop works better.
         # x = TF.resize(TF.center_crop(x, (128, 224)), (320, 320))
         # preds3 = F.softmax(model.forward_argmax_decode(x, **kwargs), -1).cpu().numpy()
-        preds3 = F.softmax(model.forward_logit(x.flip(3), **kwargs), -1).cpu().numpy()
+        preds3 = F.softmax(self.model.forward_argmax_decode(x.flip(3), **kwargs), -1).cpu().numpy()
 
         prob1, prob2 = np.zeros(preds1.shape[0],), np.zeros(
             preds2.shape[0],
@@ -329,9 +330,9 @@ class PytorchTrainer:
             preds2.argmax(-1),
         )
         best_idx3 = preds3.argmax(-1)
-        pred_lengths1 = (best_idx1 == eos_token).argmax(1)
-        pred_lengths2 = (best_idx2 == eos_token).argmax(1)
-        pred_lengths3 = (best_idx3 == eos_token).argmax(1)
+        pred_lengths1 = (best_idx1 == STOI['<eos>']).argmax(1)
+        pred_lengths2 = (best_idx2 == STOI['<eos>']).argmax(1)
+        pred_lengths3 = (best_idx3 == STOI['<eos>']).argmax(1)
 
         max_lengths = np.maximum(pred_lengths1, pred_lengths2, pred_lengths3)
         for b, l in zip(range(preds1.shape[0]), max_lengths):
@@ -367,6 +368,7 @@ class PytorchTrainer:
             'best_summary_loss': self.best_summary_loss,
             'epoch': self.epoch,
         }, path)
+
 
     def swa_save(self, path):
         self.swa_model.eval()

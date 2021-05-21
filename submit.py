@@ -10,7 +10,7 @@ import torch
 from torch.optim.swa_utils import AveragedModel
 
 from datasets.dataset import TestBmsDataset, FixNumSampler, make_fold, null_collate, BmsDataset
-from models.timm_transfomer import Net as NetB
+from models.cnn_transfomer import Net as NetB
 from models.tnt_transfomer import Net as NetA
 from trainer import PytorchTrainer
 from utils import load_tokenizer, normalize_inchi, write_pickle_to_file, read_pickle_from_file
@@ -109,7 +109,7 @@ def main(args):
         )
 
 
-    net = NetB(net_type=config.net_type).cuda()
+    net = NetB(**config.model_params).cuda()
     # net = torch.optim.swa_utils.AveragedModel(net)
 
     runner = PytorchTrainer(model=net, device=device, config=config, tokenizer=tokenizer)
@@ -118,7 +118,7 @@ def main(args):
     runner.load(f"result/{config.dir}/swa_last-checkpoint.bin", jit=True)
 
     if mode == "submit":
-        predict = runner.predict(valid_loader)
+        predict = runner.predict(valid_loader, mode="submit", tta=args.tta)
         # predict = read_pickle_from_file(f"result/{config.dir}/pre_text.pickle")
 
         if 0:
@@ -131,7 +131,7 @@ def main(args):
         df_submit.to_csv(f"result/{config.dir}/submit.csv", index=False)
     else:
     
-        df_cv, score = runner.predict(valid_loader, mode=args.mode)
+        df_cv, score = runner.predict(valid_loader, mode=args.mode, tta=args.tta)
         print("score = ", score)
 
         df_cv.to_csv(f"result/{config.dir}/submit_cv.csv", index=False)
@@ -146,10 +146,9 @@ if __name__ == "__main__":
     )
 
     parser.add_argument(
-        "--epoch_num",
-        "-en",
-        type=int,
-        default=1,
+        "--tta",
+        "-t",
+        action='store_true'
     )
 
     parser.add_argument(

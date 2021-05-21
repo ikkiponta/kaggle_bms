@@ -1,19 +1,21 @@
-from utils import YNakamaTokenizer, read_pickle_from_file
-from configure import vocab_size, max_length, STOI
-
-import cv2
 import os
-import pandas as pd
-import numpy as np
 import random
-
-import torch
-from torch.utils.data import Dataset, DataLoader, Sampler
-import albumentations as A
-from albumentations.pytorch import ToTensorV2
 from collections import defaultdict
 
+import albumentations as A
+import cv2
+import numpy as np
+import pandas as pd
+import rdkit.Chem as Chem
+import torch
+from albumentations.pytorch import ToTensorV2
+from configure import STOI, max_length, vocab_size
+from rdkit.Chem import Draw
+from torch.utils.data import DataLoader, Dataset, Sampler
+from utils import YNakamaTokenizer, read_pickle_from_file
+
 #from torch.nn.utils.rnn import pad_sequence, pack_padded_sequence
+
 
 
 def pad_sequence_to_max_length(sequence, max_length, padding_value):
@@ -33,6 +35,7 @@ def load_tokenizer():
     return tokenizer
 
 
+
 #(2424186, 6)
 #Index(['image_id', 'InChI', 'formula', 'text', 'sequence', 'length'], dtype='object')
 def make_fold(mode='train-1', data_dir="./data"):
@@ -41,6 +44,8 @@ def make_fold(mode='train-1', data_dir="./data"):
         mode, fold, tokenizer, img_size = mode.split("_")
         if tokenizer == "small":
             df = read_pickle_from_file(data_dir+'/df_train_small.csv.pickle')
+        elif tokenizer == "small2":
+            df = read_pickle_from_file(data_dir+'/df_train_small_ver2.csv.pickle')
         else:
             df = read_pickle_from_file(data_dir+'/df_train.more.csv.pickle')
         df_fold = pd.read_csv(data_dir+'/df_fold.csv')
@@ -77,6 +82,57 @@ def make_fold(mode='train-1', data_dir="./data"):
 
         df_test = df
         return df_test
+
+#####################################################################################################
+
+def sp_noise(image):
+    #https://gist.github.com/lucaswiman/1e877a164a69f78694f845eab45c381a
+    output = image.copy()
+    if len(image.shape) == 2:
+        black = 0
+        white = 255            
+    else:
+        colorspace = image.shape[2]
+        if colorspace == 3:  # RGB
+            black = np.array([0, 0, 0], dtype='uint8')
+            white = np.array([255, 255, 255], dtype='uint8')
+        else:  # RGBA
+            black = np.array([0, 0, 0, 255], dtype='uint8')
+            white = np.array([255, 255, 255, 255], dtype='uint8')
+    probs = np.random.random(image.shape[:2])
+    image[probs < .00015] = black
+    image[probs > .85] = white
+    return image
+
+
+def noisy_inchi(inchi, inchi_path=None, add_noise=True, crop_and_pad=True):
+    mol = Chem.MolFromInchi(inchi)
+    d = Draw.rdMolDraw2D.MolDraw2DCairo(320, 320)
+    # https://www.kaggle.com/stainsby/improved-synthetic-data-for-bms-competition-v3
+    Chem.rdDepictor.SetPreferCoordGen(True)
+    d.drawOptions().maxFontSize=14
+    d.drawOptions().multipleBondOffset=np.random.uniform(0.05, 0.2)
+    d.drawOptions().useBWAtomPalette()
+    d.drawOptions().bondLineWidth=1
+    d.drawOptions().additionalAtomLabelPadding=np.random.uniform(0, .2)
+    d.DrawMolecule(mol)
+    d.FinishDrawing()
+    d.WriteDrawingText(inchi_path)  
+    if crop_and_pad:
+        img = cv2.imread(inchi_path, cv2.IMREAD_GRAYSCALE)
+        crop_rows = img[~np.all(img==255, axis=1), :]
+        img = crop_rows[:, ~np.all(crop_rows==255, axis=0)]
+        img = cv2.copyMakeBorder(img, 30, 30, 30, 30, cv2.BORDER_CONSTANT, value=255)
+        img = cv2.cvtColor(img, cv2.COLOR_GRAY2RGB)
+    else:
+        img = cv2.imread(inchi_path)
+    if add_noise:
+        img = sp_noise(img)
+
+    ret = cv2.imwrite(inchi_path, img)
+    assert ret, "output error"
+
+    return img
 
 
 #make_fold(mode='test')
@@ -153,11 +209,17 @@ class BmsDataset(Dataset):
 
         if "train" in d.path:
             image_file = self.data_dir +'/%s/%s/%s/%s.png'%(d.path, d.image_id[1], d.image_id[2], d.image_id)
+            image = cv2.imread(image_file,cv2.IMREAD_GRAYSCALE)
         elif "extra" in d.path:
             image_file = self.data_dir +'/%s/%s'%(d.path, d.image_id)
+            # print(image_file)
+            image = cv2.imread(image_file,cv2.IMREAD_GRAYSCALE)
+            # image = noisy_inchi(d.InChI, inchi_path=f"./data/extra/{d.image_id}.png")
+            # image = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+   
 
         # print(image_file)
-        image = cv2.imread(image_file,cv2.IMREAD_GRAYSCALE)
+        
         token = d.sequence
         r = {
             'index' : index,
