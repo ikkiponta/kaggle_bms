@@ -70,8 +70,14 @@ def main(args):
     train_dataset = BmsDataset(train_df,tokenizer, config.train_transforms)
     valid_dataset = BmsDataset(valid_df,tokenizer, config.valid_transforms)
 
-    weights = train_df['length'].values
-    train_sampler = WeightedRandomSampler(weights, num_samples=len(train_dataset),
+    train_df["weight_len"] = train_df["length"]/max(train_df["length"]) 
+    # Weight for layers
+    layers = train_df["InChI"].str.findall("/(.)").astype(str)
+    layers_count = layers.map(layers.value_counts().to_dict())
+    train_df["weight_layers"] = 1 - layers_count/len(layers_count)
+    # Combined weights
+    train_df["weights"] = train_df["weight_len"]*train_df["weight_layers"]
+    train_sampler = WeightedRandomSampler(train_df["weights"], num_samples=len(train_dataset),
                                             replacement=True)
 
     train_loader = torch.utils.data.DataLoader(

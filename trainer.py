@@ -76,24 +76,24 @@ class PytorchTrainer:
 
             self.log(f'[RESULT]: Train. Epoch: {self.epoch}, summary_loss: {summary_loss:.5f}, time: {(time.time() - t):.5f}')
             self.save(f'{self.base_dir}/last-checkpoint.bin')
+            self.save(f'{self.base_dir}/best-checkpoint-{str(self.epoch).zfill(3)}epoch.bin')
 
-            t = time.time()
-            summary_loss, summary_eva = self.validation(validation_loader)
+            # t = time.time()
+            # summary_loss, summary_eva = self.validation(validation_loader)
 
-            self.log(f'[RESULT]: Val. Epoch: {self.epoch}, summary_loss: {summary_loss:.5f}, levenshtein: {summary_eva:.5f} time: {(time.time() - t):.5f}')
-            if summary_loss < self.best_summary_loss:
-                self.best_summary_loss = summary_loss
-                self.model.eval()
-                self.save(f'{self.base_dir}/best-checkpoint-{str(self.epoch).zfill(3)}epoch.bin')
-                for path in sorted(glob.glob(f'{self.base_dir}/best-checkpoint-*epoch.bin'))[:-3]:
-                    os.remove(path)
+            # self.log(f'[RESULT]: Val. Epoch: {self.epoch}, summary_loss: {summary_loss:.5f}, levenshtein: {summary_eva:.5f} time: {(time.time() - t):.5f}')
+            # if summary_loss < self.best_summary_loss:
+            #     self.best_summary_loss = summary_loss
+            #     self.model.eval()
+            #     self.save(f'{self.base_dir}/best-checkpoint-{str(self.epoch).zfill(3)}epoch.bin')
+            #     for path in sorted(glob.glob(f'{self.base_dir}/best-checkpoint-*epoch.bin'))[:-3]:
+            #         os.remove(path)
 
-            if self.config.validation_scheduler:
-                self.scheduler.step(metrics=summary_loss)
+            # if self.config.validation_scheduler:
+            #     self.scheduler.step(metrics=summary_loss)
 
             self.epoch += 1
             
-
 
     def validation(self, val_loader):
         self.model.eval()

@@ -114,7 +114,7 @@ def main(args):
     runner = PytorchTrainer(model=net, device=device, config=config, tokenizer=tokenizer)
 
     if  config.is_load is not None:
-        runner.load(config.is_load, jit=False, only_model=False)
+        runner.load(config.is_load, jit=False, only_model=True)
     
     runner.fit(train_loader=train_loader, validation_loader=valid_loader)
 

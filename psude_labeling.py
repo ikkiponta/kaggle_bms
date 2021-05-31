@@ -10,7 +10,7 @@ from torch.utils.data import WeightedRandomSampler
 from utils import load_tokenizer, read_pickle_from_file
 from trainer import PytorchTrainer
 from models.tnt_transfomer import Net as NetA
-from models.timm_transfomer import Net as NetB
+from models.cnn_transfomer import Net as NetB
 from models.multiencoder_transfomer import Net as NetC
 
 
@@ -60,16 +60,21 @@ def main(args):
         valid_df = valid_df.reset_index(drop=True)
 
     # merge best sub
-    best_df = read_pickle_from_file("./data/best_sub.df.csv.pickle")
-    best_df = best_df[best_df["sequence"] != "None"]
+    best_df = read_pickle_from_file("./data/df_test_small.csv.pickle")
+    best_df = best_df[best_df["length"] != -1]
+
+    best_df = best_df.rename({"InChI_1": "formula"}, axis=1)
+    train_df = train_df.rename({"InChI_1": "formula"}, axis=1)
+    valid_df = valid_df.rename({"InChI_1": "formula"}, axis=1)
     
-    best_df.loc[:,'path']=f'test'
+    best_df.loc[:,'path']=f'test_320'
     best_df.loc[:, "orientation"] = 0
     best_df.loc[:, "fold"] = -1
 
     best_df = best_df[["image_id", "InChI", "formula", "text", "sequence", "length", "path", "orientation", "fold"]]
     train_df = pd.concat([train_df, best_df]).reset_index()
     print(train_df["length"].min(), train_df["length"].max())
+    print(train_df.head())
     # train_df  = best_df
     
     tokenizer = load_tokenizer(is_load=config.tokenizer_path)
@@ -95,17 +100,15 @@ def main(args):
         valid_dataset,
         #sampler=SequentialSampler(valid_dataset),
         sampler=FixNumSampler(valid_dataset, 5_000), #200_000
-        batch_size=32,
+        batch_size=64,
         drop_last=False,
         num_workers=4,
         pin_memory=True,
         collate_fn=null_collate,
     )
     
-    if "tnt" not in config.net_type:
-        net = AmpNet(net_type=config.net_type).cuda()
-    else:
-        net = AmpNet().cuda()
+    net = AmpNet(**config.model_params).cuda()
+    
     runner = PytorchTrainer(model=net, device=device, config=config, tokenizer=tokenizer)
 
     if  config.is_load is not None:

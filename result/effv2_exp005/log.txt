@@ -87,3 +87,9 @@ LR: 0.00019488544261182827
 [RESULT]: Train. Epoch: 14, summary_loss: 0.03736, time: 31851.70955
 [RESULT]: Val. Epoch: 14, summary_loss: 0.00475, levenshtein: 1.24960 time: 59.71319
 Fitter prepared. Device is cuda
+Fitter prepared. Device is cuda
+Fitter prepared. Device is cuda
+Fitter prepared. Device is cuda
+Fitter prepared. Device is cuda
+Fitter prepared. Device is cuda
+Fitter prepared. Device is cuda

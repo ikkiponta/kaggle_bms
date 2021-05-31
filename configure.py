@@ -18,6 +18,17 @@ else:
     }
 
 
-    image_size_ = 320
-    vocab_size = 39
-    max_length = 400 #391
+image_size_ = 320
+vocab_size = 39
+max_length = 400 #391x
+
+patch_size = 16
+pixel_pad = 3
+pixel_stride = 4
+num_pixel = (patch_size // pixel_stride) ** 2
+pixel_scale = 0.8
+
+max_patch_row_col = 500
+max_num_patch = 600
+
+    

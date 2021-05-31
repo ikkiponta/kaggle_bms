@@ -179,27 +179,27 @@ def create_image(image_id, inchi):
 
 
 
-def get_transforms(*, data, size=320):
+def get_transforms(*, data, size=224):
     return Compose([
         Resize(size, size),
         ToTensorV2(),
     ])
 
 if __name__ == "__main__":
-    extra = read_pickle_from_file("./data/df_extra_small.csv.pickle")
+    extra = read_pickle_from_file("./data/df_extra_small_ver2.csv.pickle")
     tokenizer = Tokenizer()
 
     extra = extra.query("length >= 150 and length < 400")
     print(extra.shape)
    
 
-    l = set([i.split("/")[-1] for i in glob.glob("/home/koga/workspace/kaggle_molecular_translation/data/extra_320/*")])
+    l = set([i.split("/")[-1] for i in glob.glob("/home/koga/workspace/kaggle_molecular_translation/data/extra_224/*")])
 
     extra = extra[~extra["image_id"].isin(l)]
     ext_dataset = ExternalDataset(extra, tokenizer, transform=get_transforms(data='valid')) 
 
     print("remainging: ", extra.shape[0])
-    for i in range(180, extra.shape[0]):
+    for i in range(0, extra.shape[0]):
         ext_dataset[i]
         if i%100 == 0: print(i)
 
